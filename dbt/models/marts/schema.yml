@@ -8,6 +8,35 @@ models:
         tests: [not_null]
       - name: available_units
         tests: [not_null]
+  - name: mart_inventory_ledger
+    description: Immutable signed movements explaining every inventory balance change.
+    columns:
+      - name: event_id
+        tests: [not_null, unique]
+      - name: event_type
+        tests: [not_null]
+      - name: quantity_eaches
+        tests: [not_null]
+      - name: reserved_delta_eaches
+        tests: [not_null]
+  - name: mart_inventory_balance
+    description: Batch-level balance derived exclusively from the movement ledger.
+    columns:
+      - name: product_id
+        tests: [not_null]
+      - name: batch_id
+        tests: [not_null]
+      - name: balance_eaches
+        tests: [not_null]
+      - name: on_hand_eaches
+        tests: [not_null]
+      - name: reserved_eaches
+        tests: [not_null]
+  - name: mart_fefo_inventory
+    description: Batch eligibility and earliest-expiry allocation priority.
+    columns:
+      - name: is_allocation_eligible
+        tests: [not_null]
   - name: mart_receipt_reconciliation
     description: Expected, confirmed, quarantined and validated receipt quantities.
     columns:
@@ -15,4 +44,3 @@ models:
         tests: [not_null, unique]
       - name: validated_units
         tests: [not_null]
-
