@@ -1,0 +1,39 @@
+provider_id: SPRING_GDS_SYNTHETIC
+contract_name: warehouse_receipts
+contract_version: 1
+source:
+  format: csv
+  delimiter: ","
+  encoding: utf-8
+column_mapping:
+  DeliveryNumber: delivery_id
+  LineNumber: line_id
+  SKU: product_id
+  ProductName: product_name
+  QtyReceived: quantity_received
+  Unit: unit_of_measure
+  BBD: best_before_date
+  WarehouseCode: warehouse_id
+  ReceiptTimestamp: received_at
+required_source_columns:
+  - DeliveryNumber
+  - LineNumber
+  - SKU
+  - QtyReceived
+  - Unit
+  - BBD
+  - WarehouseCode
+  - ReceiptTimestamp
+business_key:
+  - provider_id
+  - delivery_id
+  - line_id
+date_formats:
+  best_before_date: "%Y-%m-%d"
+  received_at: "%Y-%m-%dT%H:%M:%SZ"
+quality:
+  positive_quantity: true
+  allowed_units:
+    - EACH
+  invalid_record_action: quarantine
+

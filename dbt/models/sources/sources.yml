@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: warehouse_receipts
+      - name: receipt_quarantine
+      - name: expected_receipts
+      - name: production_requests
+      - name: bill_of_materials
+      - name: ingestion_audit
+

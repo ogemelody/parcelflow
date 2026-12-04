@@ -1,0 +1,18 @@
+Metadata-Version: 2.4
+Name: parcelflow
+Version: 0.1.0
+Summary: Inventory-to-parcel decision intelligence proof of concept
+Requires-Python: <3.14,>=3.12
+Requires-Dist: dlt[duckdb]<2,>=1.18
+Requires-Dist: duckdb<2,>=1.2
+Requires-Dist: PyYAML<7,>=6
+Requires-Dist: streamlit<2,>=1.40
+Provides-Extra: dev
+Requires-Dist: dbt-core<1.10,>=1.9; extra == "dev"
+Requires-Dist: dbt-duckdb<1.10,>=1.9; extra == "dev"
+Requires-Dist: pytest<10,>=8; extra == "dev"
+Requires-Dist: ruff<1,>=0.8; extra == "dev"
+Provides-Extra: orchestration
+Requires-Dist: apache-airflow<3.2,>=2.10; extra == "orchestration"
+Provides-Extra: optimization
+Requires-Dist: ortools<10,>=9.11; extra == "optimization"

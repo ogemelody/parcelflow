@@ -1,0 +1,3 @@
+provider_id,delivery_id,product_id,expected_quantity,unit_of_measure,expected_at
+SPRING_GDS_SYNTHETIC,DEL-2026-1203,BISCUIT-001,800,EACH,2026-12-03T08:00:00Z
+
