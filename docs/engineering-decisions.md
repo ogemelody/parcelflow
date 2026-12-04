@@ -31,3 +31,33 @@ One parcel type and one component require transparent arithmetic, not a solver. 
 
 A plan is an auditable decision produced from specific inventory, BOM and capacity inputs. New information creates a new plan version rather than silently rewriting the previous recommendation.
 
+## 8. Separate current state from immutable payload history
+
+`raw.warehouse_receipts` is the latest operational state per composite business key. `raw.receipt_record_history` is deduplicated by payload hash and retains every distinct accepted version. Exact replay changes neither; a correction changes current state while adding one history version.
+
+## 9. Represent corrections as ledger deltas
+
+When 450 units are corrected to 460, the ledger records `RECEIPT +450` and `RECEIPT_CORRECTION +10`, not two receipts totaling 910. Batch balances remain explainable by summing immutable movements.
+
+A reservation changes `reserved_eaches` but not `on_hand_eaches`. Production consumption reduces on-hand and releases the matching reservation. Therefore allocatable balance is `on_hand_eaches - reserved_eaches`, preventing both oversubscription and premature physical consumption.
+
+## 10. Normalize packaging with effective-dated reference data
+
+Provider quantity and unit are preserved. A governed product conversion converts CASE or PALLET to the canonical EACH unit only when the receipt date falls inside the rule's effective interval. Missing conversion is a blocking dbt test.
+
+## 11. Use FEFO eligibility, not best-before sorting alone
+
+A category cutoff first decides whether stock remains sellable. Only positive, cutoff-eligible batches receive FEFO priority, ordered by earliest best-before date and deterministic batch tie-breaker.
+
+## 12. Monitor business correctness separately from task success
+
+The ingestion audit captures volume, freshness, quarantine, replay and correction metrics. Threshold evaluation can block publication even when ingestion technically succeeded.
+
+## 13. Retry only failures that may recover
+
+Timeouts and temporary dependency failures receive bounded retries. Contract violations and threshold failures are deterministic and fail immediately. Airflow uses `AirflowFailException` for fail-fast outcomes so retries do not waste time or hide ownership.
+
+## 14. Pin a reproducible local dbt toolchain
+
+The project pins dbt Core and dbt DuckDB to compatible 1.9 releases after a newer experimental parser required a direct GitHub wheel that failed certificate verification. This is a local reproducibility decision; a production upgrade would be validated separately rather than silently floating versions.
+

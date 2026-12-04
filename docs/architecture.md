@@ -9,14 +9,22 @@ flowchart TD
     end
     subgraph Ingestion
       A --> C[Contract loader]
-      D[Provider YAML v1] --> C
-      C --> E[Accepted receipts]
+      D[Versioned provider YAML] --> C
+      C --> E[Current receipt state]
+      C --> N[Payload history]
       C --> F[Quarantine with reason codes]
     end
     subgraph Warehouse
       E --> G[dbt staging]
+      N --> O[Correction deltas]
       H[Expected receipts] --> G
-      G --> I[Validated inventory]
+      O --> P[Signed inventory ledger]
+      Q[Returns / consumption / donation / adjustments] --> P
+      R[Effective packaging conversions] --> P
+      P --> S[Batch balances]
+      T[Category selling cutoffs] --> U[FEFO eligibility and priority]
+      S --> U
+      U --> I[Validated allocatable inventory]
       I --> J[Production planning inputs]
     end
     subgraph Decision
@@ -24,7 +32,25 @@ flowchart TD
       K --> L[Versioned plan and explanation]
       L --> M[Streamlit demo]
     end
+    subgraph Operations
+      V[Ingestion audit] --> W[Health metrics]
+      X[Threshold configuration] --> W
+      W --> Y{Quality gate}
+      Y -->|pass| G
+      Y -->|fail| Z[Block publication]
+    end
 ```
+
+## Failure semantics
+
+| Failure class | Example | Response |
+|---|---|---|
+| Deterministic contract | Unsupported schema version | Fail fast; no retry |
+| Row quality | Missing best-before date | Quarantine row; continue valid independent rows |
+| Quality gate | Quarantine threshold exceeded | Block dbt/planning publication |
+| Transient dependency | Temporary warehouse/network timeout | Retry with bounded attempts |
+| Exact replay | Same file checksum and payload hashes | Audit the run; no duplicate state/history |
+| Correction | Same business key, changed payload | Update current state; preserve history; ledger only the delta |
 
 ## Production mapping
 

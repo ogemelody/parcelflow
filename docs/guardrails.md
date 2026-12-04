@@ -1,0 +1,42 @@
+# Guardrails and Executable Evidence
+
+This document lists only implemented behavior. Each claim points to its enforcement layer and automated evidence.
+
+| Guardrail | Enforcement | Automated evidence | Failure effect |
+|---|---|---|---|
+| Required source columns | `ProviderContract.assert_headers` | `test_unsupported_contract_version_fails_before_normalization` plus contract tests | Reject batch |
+| Supported contract versions | `SUPPORTED_CONTRACT_VERSIONS` | `test_additive_v2_contract_accepts_correction_fields`; unsupported-version test | Reject batch |
+| Additive compatibility | v2 compared mechanically with v1 | additive v2 contract test | Reject breaking/remapped v2 |
+| Stale-version protection | Existing current contract version compared before merge | correction/schema-evolution acceptance test | Reject late v1 after v2 |
+| Provider-independent normalization | YAML mapping/defaults/date formats | `test_second_provider_uses_same_normalizer_with_different_schema` | Cannot publish unmapped provider |
+| Raw preservation | SHA-256 archive | `test_archiving_same_bytes_is_idempotent` | Preserve evidence before rules |
+| Record quarantine | Normalizer reason codes | `test_flagship_receipt_is_partially_quarantined` | Isolate invalid row |
+| Replay idempotency | File hash, record key, payload hash | `test_full_flagship_scenario_and_replay` | No duplicate state or history |
+| Correction history | Current table by record key; history by payload hash | `test_replay_correction_and_additive_schema_evolution` | Retain both versions |
+| Correction delta | `lag(quantity_eaches)` by record key | Same correction acceptance test | Ledger +10, not +460 again |
+| Packaging conversion | Effective-dated product/UOM join | Provider/packaging acceptance test; `assert_packaging_conversion_complete.sql` | Block dbt build |
+| Inventory conservation | Signed ledger and derived balances | `assert_inventory_conservation.sql` | Block dbt build |
+| Non-negative inventory | Batch balance invariant | `assert_inventory_never_negative.sql` | Block dbt build |
+| Reservation integrity | Separate on-hand/reserved deltas | `assert_inventory_reservations_valid.sql` | Block dbt build |
+| Quarantine exclusion | Separate accepted-history lineage | `assert_quarantine_excluded_from_ledger.sql` | Block dbt build |
+| Event semantics | Allowed types and sign rules | `assert_inventory_event_semantics.sql` | Block dbt build |
+| FEFO | Cutoff eligibility then BBD priority | Provider/FEFO acceptance test | Ineligible batch not allocatable |
+| Quality thresholds | `evaluate_ingestion_quality` | monitoring unit tests | Block publication |
+| Retry classification | `classify_failure` | `test_transient_failure_recovers_on_retry`; fail-fast test | Retry transient only |
+| Airflow dependency gate | `ingest → quality_gate → dbt → plan` | Failure-policy tests plus DAG wiring | No downstream publication on failure |
+
+## Executable scenarios
+
+`python scripts/run_senior_scenarios.py` executes:
+
+1. Spring GDS v1 initial intake.
+2. Exact replay of the same file.
+3. Spring GDS additive v2 correction from 450 to 460.
+4. Rejection of a late v1 payload after v2 current state exists.
+5. Northstar ingestion with different delimiter, field names, date formats and CASE units.
+6. dbt packaging conversion, correction delta, reservation/consumption flow, complete ledger, batch balances and FEFO.
+7. Quality-gate evaluation for both providers.
+8. A simulated transient outage recovering on attempt two and a contract failure stopping after one attempt—the same policy imported by the Airflow DAG.
+
+The scenario uses a temporary DuckDB database so repeated demonstrations start clean and produce deterministic evidence.
+

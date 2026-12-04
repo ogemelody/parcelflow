@@ -3,17 +3,26 @@
 ```mermaid
 flowchart TD
     A[raw.expected_receipts] --> D[stg_expected_receipts]
-    B[raw.warehouse_receipts] --> E[stg_warehouse_receipts]
+    B[raw.receipt_record_history] --> E[stg_receipt_record_history]
     C[raw.receipt_quarantine] --> F[stg_receipt_quarantine]
+    V[raw.warehouse_receipts] --> W[stg_warehouse_receipts]
     D --> G[int_receipt_reconciliation]
-    E --> G
+    E --> M[int_receipt_history_in_eaches]
+    N[raw.packaging_conversions] --> M
+    M --> O[int_inventory_receipt_movements]
+    O --> P[int_inventory_ledger]
+    Q[raw.inventory_events] --> P
+    P --> R[mart_inventory_ledger]
+    P --> S[mart_inventory_balance]
+    T[raw.category_selling_cutoffs] --> U[mart_fefo_inventory]
+    S --> U
+    U --> I[mart_inventory_available]
+    W --> G
     F --> G
     G --> H[mart_receipt_reconciliation]
-    E --> I[mart_inventory_available]
     I --> J[Versioned production plan]
     K[raw.bill_of_materials] --> J
     L[raw.production_requests] --> J
 ```
 
-The reconciliation mart answers what was expected, physically confirmed, quarantined and validated. The inventory mart intentionally excludes quarantine. The production decision consumes only governed availability plus the versioned BOM and request.
-
+The reconciliation mart answers what was expected, physically confirmed, quarantined and validated. Payload history produces receipt and correction movements in canonical eaches. The ledger derives batch balances; category cutoffs and FEFO determine allocatable inventory. Quarantine never joins the ledger. The production decision consumes only governed availability plus the versioned BOM and request.
