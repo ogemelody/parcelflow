@@ -1,0 +1,3 @@
+parcel_type_id,component_product_id,quantity_per_parcel,unit_of_measure,bom_version,effective_from
+BISCUIT-RESCUE-PARCEL,BISCUIT-001,2,EACH,1,2026-01-01
+

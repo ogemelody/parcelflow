@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+logs/
+data/raw/archive/*.csv
+data/warehouse/*.duckdb
+data/warehouse/*.wal
+dbt/target/
+dbt/logs/
+.dlt/
+.idea/
+.DS_Store
+

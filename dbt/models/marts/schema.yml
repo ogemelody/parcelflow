@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: mart_inventory_available
+    description: Validated physical inventory eligible for planning.
+    columns:
+      - name: product_id
+        tests: [not_null]
+      - name: available_units
+        tests: [not_null]
+  - name: mart_receipt_reconciliation
+    description: Expected, confirmed, quarantined and validated receipt quantities.
+    columns:
+      - name: delivery_id
+        tests: [not_null, unique]
+      - name: validated_units
+        tests: [not_null]
+

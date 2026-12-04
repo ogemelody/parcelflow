@@ -1,0 +1,19 @@
+name: parcelflow
+version: 1.0.0
+config-version: 2
+profile: parcelflow
+model-paths: ["models"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  parcelflow:
+    +materialized: view
+    staging:
+      +schema: staging
+    intermediate:
+      +schema: intermediate
+    marts:
+      +schema: analytics
+      +materialized: table
+

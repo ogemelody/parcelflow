@@ -1,0 +1,8 @@
+parcelflow:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('PARCELFLOW_DB_PATH', '../data/warehouse/parcelflow.duckdb') }}"
+      threads: 4
+

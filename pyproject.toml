@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "parcelflow"
+version = "0.1.0"
+description = "Inventory-to-parcel decision intelligence proof of concept"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "dlt[duckdb]>=1.18,<2",
+  "duckdb>=1.2,<2",
+  "PyYAML>=6,<7",
+  "streamlit>=1.40,<2",
+]
+
+[project.optional-dependencies]
+dev = [
+  "dbt-core>=1.9,<1.10",
+  "dbt-duckdb>=1.9,<1.10",
+  "pytest>=8,<10",
+  "ruff>=0.8,<1",
+]
+orchestration = ["apache-airflow>=2.10,<3.2"]
+optimization = ["ortools>=9.11,<10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
