@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 
 from parcelflow.domain.hashing import canonical_json, composite_key, deterministic_hash
@@ -28,6 +28,7 @@ def normalize_receipt_file(
 ) -> NormalizationResult:
     accepted: list[AcceptedReceipt] = []
     quarantined: list[QuarantinedReceipt] = []
+    ingested_at = datetime.now(UTC)
 
     with source_path.open(encoding=contract.encoding, newline="") as handle:
         reader = csv.DictReader(handle, delimiter=contract.delimiter)
@@ -38,6 +39,9 @@ def normalize_receipt_file(
                 for source, target in contract.column_mapping.items()
             }
             normalized["provider_id"] = contract.provider_id
+            for field, default_value in contract.canonical_defaults.items():
+                if not normalized.get(field):
+                    normalized[field] = default_value
             raw_hash = deterministic_hash(raw)
             quantity, quantity_error = _parse_quantity(normalized.get("quantity_received", ""))
             reason_code, reason_detail = _validate(normalized, quantity, quantity_error, contract)
@@ -49,6 +53,8 @@ def normalize_receipt_file(
                         delivery_id=normalized.get("delivery_id", ""),
                         line_id=normalized.get("line_id", ""),
                         product_id=normalized.get("product_id", ""),
+                        batch_id=normalized.get("batch_id", ""),
+                        product_category=normalized.get("product_category", ""),
                         quantity_received=quantity,
                         reason_code=reason_code,
                         reason_detail=reason_detail,
@@ -57,6 +63,7 @@ def normalize_receipt_file(
                         raw_payload=canonical_json(raw),
                         contract_version=contract.contract_version,
                         ingestion_run_id=ingestion_run_id,
+                        ingested_at=ingested_at,
                     )
                 )
                 continue
@@ -69,6 +76,10 @@ def normalize_receipt_file(
                     line_id=normalized["line_id"],
                     product_id=normalized["product_id"],
                     product_name=normalized.get("product_name", ""),
+                    batch_id=normalized["batch_id"],
+                    product_category=normalized["product_category"],
+                    country_of_origin=normalized["country_of_origin"],
+                    storage_condition=normalized["storage_condition"],
                     quantity_received=quantity,
                     unit_of_measure=normalized["unit_of_measure"],
                     best_before_date=datetime.strptime(
@@ -82,8 +93,11 @@ def normalize_receipt_file(
                     record_key=record_key,
                     source_record_hash=raw_hash,
                     source_file_hash=source_file_hash,
+                    raw_payload=canonical_json(raw),
                     contract_version=contract.contract_version,
+                    schema_change_type=contract.schema_change_type,
                     ingestion_run_id=ingestion_run_id,
+                    ingested_at=ingested_at,
                 )
             )
 
@@ -124,7 +138,15 @@ def _validate(
         return "INVALID_BEST_BEFORE_DATE", "Best-before date does not match the contract format"
     if contract.allowed_units and row.get("unit_of_measure") not in contract.allowed_units:
         return "INVALID_UNIT_OF_MEASURE", "Unit is not allowed by the contract"
-    for field in ("delivery_id", "line_id", "product_id", "warehouse_id", "received_at"):
+    for field in (
+        "delivery_id",
+        "line_id",
+        "product_id",
+        "batch_id",
+        "product_category",
+        "warehouse_id",
+        "received_at",
+    ):
         if not row.get(field):
             return f"MISSING_{field.upper()}", f"{field} is required"
     try:

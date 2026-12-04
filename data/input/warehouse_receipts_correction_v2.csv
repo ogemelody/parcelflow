@@ -1,0 +1,3 @@
+DeliveryNumber,LineNumber,SKU,ProductName,QtyReceived,Unit,BBD,WarehouseCode,ReceiptTimestamp,BatchNumber,ProductCategory,CountryOfOrigin,StorageCondition
+DEL-2026-1203,1,BISCUIT-001,Rescued Biscuit Box,460,EACH,2027-03-31,WH-SYN-01,2026-12-03T08:30:00Z,BATCH-BIS-001,BISCUITS,DE,AMBIENT
+

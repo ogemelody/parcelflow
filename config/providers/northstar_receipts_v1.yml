@@ -1,0 +1,48 @@
+provider_id: NORTHSTAR_SYNTHETIC
+contract_name: warehouse_receipts
+contract_version: 1
+source:
+  format: csv
+  delimiter: ";"
+  encoding: utf-8
+column_mapping:
+  ProviderRef: delivery_id
+  ReceiptLine: line_id
+  ArticleCode: product_id
+  Description: product_name
+  Units: quantity_received
+  UOM: unit_of_measure
+  ExpiryDate: best_before_date
+  Depot: warehouse_id
+  ScannedAt: received_at
+  LotCode: batch_id
+  Category: product_category
+  Origin: country_of_origin
+required_source_columns:
+  - ProviderRef
+  - ReceiptLine
+  - ArticleCode
+  - Units
+  - UOM
+  - ExpiryDate
+  - Depot
+  - ScannedAt
+  - LotCode
+  - Category
+optional_source_columns:
+  - Origin
+canonical_defaults:
+  country_of_origin: UNKNOWN
+  storage_condition: AMBIENT
+business_key:
+  - provider_id
+  - delivery_id
+  - line_id
+date_formats:
+  best_before_date: "%d/%m/%Y"
+  received_at: "%Y-%m-%d %H:%M:%S"
+quality:
+  positive_quantity: true
+  allowed_units: [EACH, CASE, PALLET]
+  invalid_record_action: quarantine
+

@@ -1,4 +1,3 @@
-DeliveryNumber,LineNumber,SKU,ProductName,QtyReceived,Unit,BBD,WarehouseCode,ReceiptTimestamp
-DEL-2026-1203,1,BISCUIT-001,Rescued Biscuit Box,450,EACH,2027-03-31,WH-SYN-01,2026-12-03T08:30:00Z
-DEL-2026-1203,2,BISCUIT-001,Rescued Biscuit Box,50,EACH,,WH-SYN-01,2026-12-03T08:30:00Z
-
+DeliveryNumber,LineNumber,SKU,ProductName,QtyReceived,Unit,BBD,WarehouseCode,ReceiptTimestamp,BatchNumber,ProductCategory
+DEL-2026-1203,1,BISCUIT-001,Rescued Biscuit Box,450,EACH,2027-03-31,WH-SYN-01,2026-12-03T08:30:00Z,BATCH-BIS-001,BISCUITS
+DEL-2026-1203,2,BISCUIT-001,Rescued Biscuit Box,50,EACH,,WH-SYN-01,2026-12-03T08:30:00Z,BATCH-BIS-002,BISCUITS
