@@ -78,9 +78,15 @@ def run_receipt_ingestion(
         write_disposition="merge",
         primary_key="source_record_hash",
     )
-    quarantine_resource = dlt.resource(
+    quarantine_current_resource = dlt.resource(
         [row.as_dict() for row in result.quarantined],
-        name="receipt_quarantine",
+        name="receipt_quarantine_current",
+        write_disposition="merge",
+        primary_key="quarantine_record_key",
+    )
+    quarantine_history_resource = dlt.resource(
+        [row.as_dict() for row in result.quarantined],
+        name="receipt_quarantine_history",
         write_disposition="merge",
         primary_key="source_record_hash",
     )
@@ -115,11 +121,13 @@ def run_receipt_ingestion(
         [
             accepted_resource,
             history_resource,
-            quarantine_resource,
+            quarantine_current_resource,
+            quarantine_history_resource,
             audit_resource,
             *reference_resources,
         ]
     )
+    _resolve_quarantine_current(database_path, result)
     load_package_id = load_info.loads_ids[0] if load_info.loads_ids else "unknown"
     return IngestionSummary(
         ingestion_run_id=run_id,
@@ -137,6 +145,37 @@ def run_receipt_ingestion(
         completed_at=completed_at,
         load_package_id=load_package_id,
     )
+
+
+def _resolve_quarantine_current(database_path: Path, result: NormalizationResult) -> None:
+    """Remove open quarantine state when the same logical line is now accepted."""
+    accepted_keys = {row.record_key for row in result.accepted}
+    if not accepted_keys:
+        return
+    import duckdb
+
+    with duckdb.connect(str(database_path)) as connection:
+        table_exists = connection.execute(
+            """
+            select count(*)
+            from information_schema.tables
+            where table_schema = 'raw' and table_name = 'receipt_quarantine_current'
+            """
+        ).fetchone()[0]
+        if not table_exists:
+            return
+        connection.execute("begin transaction")
+        try:
+            for record_key in accepted_keys:
+                connection.execute(
+                    "delete from raw.receipt_quarantine_current "
+                    "where quarantine_record_key = ?",
+                    [record_key],
+                )
+            connection.execute("commit")
+        except Exception:
+            connection.execute("rollback")
+            raise
 
 
 def _detect_corrections(database_path: Path, result: NormalizationResult) -> int:

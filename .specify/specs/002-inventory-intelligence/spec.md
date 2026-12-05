@@ -51,6 +51,12 @@ As an operator, I can distinguish retryable infrastructure failures from determi
 
 **Acceptance:** transient failure is retried and succeeds; contract failure is fail-fast; failed quality gates prevent downstream publication; controlled replay remains idempotent.
 
+### US-008 Quarantine state and history
+
+As an inventory operator, I can see one unresolved quarantine state without losing prior rejected payloads or double counting them in receipt reconciliation.
+
+**Acceptance:** exact replay creates neither a second current nor history row; a changed invalid payload updates current state and adds one history version; a valid correction clears current quarantine while preserving history; reconciliation uses current quarantine only.
+
 ## Non-functional guardrails
 
 - All source examples are synthetic.

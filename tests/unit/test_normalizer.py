@@ -27,6 +27,8 @@ def test_flagship_receipt_is_partially_quarantined(tmp_path: Path) -> None:
     assert len(result.accepted) == 1
     assert len(result.quarantined) == 1
     assert result.quarantined[0].reason_code == "MISSING_BEST_BEFORE_DATE"
+    assert result.quarantined[0].quarantine_record_key
+    assert result.quarantined[0].quarantine_record_key != result.quarantined[0].source_record_hash
 
 
 def test_archiving_same_bytes_is_idempotent(tmp_path: Path) -> None:

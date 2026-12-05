@@ -37,6 +37,7 @@ class AcceptedReceipt:
 
 @dataclass(frozen=True)
 class QuarantinedReceipt:
+    quarantine_record_key: str
     provider_id: str
     delivery_id: str
     line_id: str

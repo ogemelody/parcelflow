@@ -33,7 +33,7 @@ def normalize_receipt_file(
     with source_path.open(encoding=contract.encoding, newline="") as handle:
         reader = csv.DictReader(handle, delimiter=contract.delimiter)
         contract.assert_headers(reader.fieldnames)
-        for raw in reader:
+        for source_row_number, raw in enumerate(reader, start=2):
             normalized = {
                 target: (raw.get(source, "") or "").strip()
                 for source, target in contract.column_mapping.items()
@@ -47,8 +47,15 @@ def normalize_receipt_file(
             reason_code, reason_detail = _validate(normalized, quantity, quantity_error, contract)
 
             if reason_code:
+                quarantine_record_key = _quarantine_record_key(
+                    normalized,
+                    contract,
+                    source_file_hash=source_file_hash,
+                    source_row_number=source_row_number,
+                )
                 quarantined.append(
                     QuarantinedReceipt(
+                        quarantine_record_key=quarantine_record_key,
                         provider_id=contract.provider_id,
                         delivery_id=normalized.get("delivery_id", ""),
                         line_id=normalized.get("line_id", ""),
@@ -110,6 +117,25 @@ def normalize_receipt_file(
         received_units=received_units,
         accepted_units=sum(row.quantity_received for row in accepted),
         quarantined_units=sum(row.quantity_received for row in quarantined),
+    )
+
+
+def _quarantine_record_key(
+    normalized: dict[str, str],
+    contract: ProviderContract,
+    *,
+    source_file_hash: str,
+    source_row_number: int,
+) -> str:
+    """Identify a logical rejected line, falling back when its business key is incomplete."""
+    if all(normalized.get(field) for field in contract.business_key):
+        return composite_key(normalized, contract.business_key)
+    return deterministic_hash(
+        {
+            "provider_id": contract.provider_id,
+            "source_file_hash": source_file_hash,
+            "source_row_number": source_row_number,
+        }
     )
 
 

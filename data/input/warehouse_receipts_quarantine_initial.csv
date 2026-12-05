@@ -1,0 +1,2 @@
+DeliveryNumber,LineNumber,SKU,ProductName,QtyReceived,Unit,BBD,WarehouseCode,ReceiptTimestamp,BatchNumber,ProductCategory
+DEL-QUAR-001,1,BISCUIT-Q01,Quarantine Test Biscuit,50,EACH,,WH-SYN-01,2026-12-05T08:30:00Z,BATCH-Q01,BISCUITS

@@ -13,6 +13,7 @@ The flagship scenario starts with 800 expected biscuit units. The warehouse repo
 | Configuration-driven ingestion | Spring GDS CSV and heterogeneous Northstar semicolon CSV use the same normalizer with separate YAML contracts |
 | Versioned contracts | Spring v1 and additive v2 are accepted; unsupported versions fail before load |
 | Replay safety | File checksum archive and payload-hash merge keep one current record and one identical history version |
+| Quarantine state/history | One unresolved state per logical line drives reconciliation; distinct rejected payloads remain auditable without double counting |
 | Correction handling | Same business key plus changed payload updates current state, retains both versions and creates only the ledger delta |
 | Complete ledger | Receipts, corrections, returns, production consumption, donations and physical adjustments are signed movements |
 | Packaging hierarchy | Effective-dated CASE/PALLET-to-EACH conversion produces canonical quantities |

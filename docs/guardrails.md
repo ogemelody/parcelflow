@@ -10,7 +10,8 @@ This document lists only implemented behavior. Each claim points to its enforcem
 | Stale-version protection | Existing current contract version compared before merge | correction/schema-evolution acceptance test | Reject late v1 after v2 |
 | Provider-independent normalization | YAML mapping/defaults/date formats | `test_second_provider_uses_same_normalizer_with_different_schema` | Cannot publish unmapped provider |
 | Raw preservation | SHA-256 archive | `test_archiving_same_bytes_is_idempotent` | Preserve evidence before rules |
-| Record quarantine | Normalizer reason codes | `test_flagship_receipt_is_partially_quarantined` | Isolate invalid row |
+| Record quarantine | Normalizer reason codes plus current/history split | `test_flagship_receipt_is_partially_quarantined`; quarantine replay/resolution acceptance test | Isolate invalid row without double counting history |
+| Quarantine resolution | Accepted business key removes matching open quarantine; rejected history remains immutable | `test_quarantine_current_history_replay_and_resolution` | Corrected stock becomes available without erasing evidence |
 | Replay idempotency | File hash, record key, payload hash | `test_full_flagship_scenario_and_replay` | No duplicate state or history |
 | Correction history | Current table by record key; history by payload hash | `test_replay_correction_and_additive_schema_evolution` | Retain both versions |
 | Correction delta | `lag(quantity_eaches)` by record key | Same correction acceptance test | Ledger +10, not +460 again |
@@ -18,7 +19,7 @@ This document lists only implemented behavior. Each claim points to its enforcem
 | Inventory conservation | Signed ledger and derived balances | `assert_inventory_conservation.sql` | Block dbt build |
 | Non-negative inventory | Batch balance invariant | `assert_inventory_never_negative.sql` | Block dbt build |
 | Reservation integrity | Separate on-hand/reserved deltas | `assert_inventory_reservations_valid.sql` | Block dbt build |
-| Quarantine exclusion | Separate accepted-history lineage | `assert_quarantine_excluded_from_ledger.sql` | Block dbt build |
+| Quarantine exclusion | Separate accepted and rejected history lineage | `assert_quarantine_excluded_from_ledger.sql`; `assert_open_quarantine_not_accepted.sql` | Block dbt build |
 | Event semantics | Allowed types and sign rules | `assert_inventory_event_semantics.sql` | Block dbt build |
 | FEFO | Cutoff eligibility then BBD priority | Provider/FEFO acceptance test | Ineligible batch not allocatable |
 | Quality thresholds | `evaluate_ingestion_quality` | monitoring unit tests | Block publication |

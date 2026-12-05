@@ -56,12 +56,15 @@ def test_full_flagship_scenario_and_replay(tmp_path: Path) -> None:
             "select count(*), sum(quantity_received) from raw.warehouse_receipts"
         ).fetchone()
         quarantined = connection.execute(
-            "select count(*), sum(quantity_received) from raw.receipt_quarantine"
+            "select count(*), sum(quantity_received) from raw.receipt_quarantine_current"
         ).fetchone()
         assert accepted == (1, 450)
         assert quarantined == (1, 50)
         assert connection.execute(
             "select count(*) from raw.receipt_record_history"
+        ).fetchone()[0] == 1
+        assert connection.execute(
+            "select count(*) from raw.receipt_quarantine_history"
         ).fetchone()[0] == 1
 
     run_dbt(database)
@@ -219,4 +222,56 @@ def test_replay_correction_and_additive_schema_evolution(tmp_path: Path) -> None
 
     corrected_plan = create_and_persist_flagship_plan(database)
     assert corrected_plan.recommended_parcels == 230
+
+
+def test_quarantine_current_history_replay_and_resolution(tmp_path: Path) -> None:
+    database = tmp_path / "parcelflow.duckdb"
+    archive = tmp_path / "archive"
+    contract = ROOT / "config" / "providers" / "spring_gds_receipts_v1.yml"
+
+    def ingest(file_name: str):
+        return run_receipt_ingestion(
+            source_path=ROOT / "data" / "input" / file_name,
+            contract_path=contract,
+            archive_directory=archive,
+            database_path=database,
+        )
+
+    ingest("warehouse_receipts_quarantine_initial.csv")
+    ingest("warehouse_receipts_quarantine_initial.csv")
+    with duckdb.connect(str(database), read_only=True) as connection:
+        assert connection.execute(
+            "select count(*), sum(quantity_received) from raw.receipt_quarantine_current"
+        ).fetchone() == (1, 50)
+        assert connection.execute(
+            "select count(*) from raw.receipt_quarantine_history"
+        ).fetchone()[0] == 1
+
+    ingest("warehouse_receipts_quarantine_changed_invalid.csv")
+    with duckdb.connect(str(database), read_only=True) as connection:
+        assert connection.execute(
+            "select count(*), sum(quantity_received) from raw.receipt_quarantine_current"
+        ).fetchone() == (1, 50)
+        assert connection.execute(
+            "select reason_code from raw.receipt_quarantine_current"
+        ).fetchone()[0] == "INVALID_BEST_BEFORE_DATE"
+        assert connection.execute(
+            "select count(*) from raw.receipt_quarantine_history"
+        ).fetchone()[0] == 2
+
+    ingest("warehouse_receipts_quarantine_resolved.csv")
+    with duckdb.connect(str(database), read_only=True) as connection:
+        assert connection.execute(
+            "select count(*) from raw.receipt_quarantine_current"
+        ).fetchone()[0] == 0
+        assert connection.execute(
+            "select count(*) from raw.receipt_quarantine_history"
+        ).fetchone()[0] == 2
+        assert connection.execute(
+            """
+            select count(*), sum(quantity_received)
+            from raw.warehouse_receipts
+            where delivery_id = 'DEL-QUAR-001'
+            """
+        ).fetchone() == (1, 50)
 

@@ -54,8 +54,27 @@ with duckdb.connect(str(DATABASE_PATH), read_only=True) as connection:
     ).fetchdf()
     quarantine = connection.execute(
         """
-        select delivery_id, line_id, product_id, quantity_received, reason_code, reason_detail
-        from raw.receipt_quarantine
+        select
+            c.delivery_id,
+            c.line_id,
+            c.product_id,
+            c.quantity_received,
+            c.reason_code,
+            c.reason_detail,
+            (
+                select count(*)
+                from raw.receipt_quarantine_history h
+                where h.quarantine_record_key = c.quarantine_record_key
+            ) as rejected_versions
+        from raw.receipt_quarantine_current c
+        """
+    ).fetchdf()
+    quarantine_history = connection.execute(
+        """
+        select delivery_id, line_id, product_id, quantity_received, reason_code,
+               contract_version, ingestion_run_id, ingested_at
+        from raw.receipt_quarantine_history
+        order by ingested_at desc
         """
     ).fetchdf()
     plan = connection.execute(
@@ -105,8 +124,12 @@ with left:
     st.subheader("Receipt reconciliation")
     st.dataframe(reconciliation, hide_index=True, use_container_width=True)
 with right:
-    st.subheader("Quarantine evidence")
+    st.subheader("Open quarantine work queue")
     st.dataframe(quarantine, hide_index=True, use_container_width=True)
+
+with st.expander("Quarantine payload history"):
+    st.caption("Distinct rejected versions are retained for audit but are not summed as current stock.")
+    st.dataframe(quarantine_history, hide_index=True, use_container_width=True)
 
 st.subheader("Replay and ingestion audit")
 st.dataframe(audit, hide_index=True, use_container_width=True)

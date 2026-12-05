@@ -11,4 +11,6 @@
 - [x] T209 Add retry/fail-fast policy and Airflow quality gate
 - [x] T210 Add scenario and invariant tests
 - [x] T211 Update evidence-based documentation and demo
+- [x] T212 Separate current quarantine state from immutable rejected-payload history
+- [x] T213 Resolve open quarantine on a later valid payload and prevent reconciliation double counting
 

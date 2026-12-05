@@ -33,7 +33,7 @@ A plan is an auditable decision produced from specific inventory, BOM and capaci
 
 ## 8. Separate current state from immutable payload history
 
-`raw.warehouse_receipts` is the latest operational state per composite business key. `raw.receipt_record_history` is deduplicated by payload hash and retains every distinct accepted version. Exact replay changes neither; a correction changes current state while adding one history version.
+`raw.warehouse_receipts` is the latest accepted state per composite business key. `raw.receipt_record_history` is deduplicated by payload hash and retains every distinct accepted version. The same separation governs rejected records: `raw.receipt_quarantine_current` contains one unresolved state per logical line, while `raw.receipt_quarantine_history` retains every distinct rejected payload. Exact replay changes no business state or payload history. A changed invalid payload updates current quarantine and adds history; a later valid payload clears current quarantine without deleting the rejected evidence.
 
 ## 9. Represent corrections as ledger deltas
 

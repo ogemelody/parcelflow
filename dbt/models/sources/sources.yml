@@ -6,7 +6,8 @@ sources:
     tables:
       - name: warehouse_receipts
       - name: receipt_record_history
-      - name: receipt_quarantine
+      - name: receipt_quarantine_current
+      - name: receipt_quarantine_history
       - name: expected_receipts
       - name: production_requests
       - name: bill_of_materials

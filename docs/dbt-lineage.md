@@ -4,7 +4,8 @@
 flowchart TD
     A[raw.expected_receipts] --> D[stg_expected_receipts]
     B[raw.receipt_record_history] --> E[stg_receipt_record_history]
-    C[raw.receipt_quarantine] --> F[stg_receipt_quarantine]
+    C[raw.receipt_quarantine_current] --> F[stg_receipt_quarantine_current]
+    C2[raw.receipt_quarantine_history] --> F2[stg_receipt_quarantine_history]
     V[raw.warehouse_receipts] --> W[stg_warehouse_receipts]
     D --> G[int_receipt_reconciliation]
     E --> M[int_receipt_history_in_eaches]
@@ -19,10 +20,11 @@ flowchart TD
     U --> I[mart_inventory_available]
     W --> G
     F --> G
+    F2 --> X[quarantine exclusion test]
     G --> H[mart_receipt_reconciliation]
     I --> J[Versioned production plan]
     K[raw.bill_of_materials] --> J
     L[raw.production_requests] --> J
 ```
 
-The reconciliation mart answers what was expected, physically confirmed, quarantined and validated. Payload history produces receipt and correction movements in canonical eaches. The ledger derives batch balances; category cutoffs and FEFO determine allocatable inventory. Quarantine never joins the ledger. The production decision consumes only governed availability plus the versioned BOM and request.
+The reconciliation mart answers what was expected, physically confirmed, currently quarantined and validated. Current quarantine contains one unresolved row per logical receipt line; quarantine history preserves every distinct rejected payload for audit without double counting it. Payload history produces receipt and correction movements in canonical eaches. The ledger derives batch balances; category cutoffs and FEFO determine allocatable inventory. Quarantine never joins the ledger. The production decision consumes only governed availability plus the versioned BOM and request.
