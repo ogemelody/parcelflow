@@ -10,7 +10,7 @@ accepted as (
 ),
 quarantined as (
     select provider_id, delivery_id, product_id, sum(quantity_received) as quarantined_units
-    from {{ ref('stg_receipt_quarantine') }}
+    from {{ ref('stg_receipt_quarantine_current') }}
     group by 1, 2, 3
 )
 select

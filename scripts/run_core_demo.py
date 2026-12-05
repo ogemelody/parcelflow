@@ -10,7 +10,6 @@ from parcelflow.ingestion.archive import archive_source
 from parcelflow.ingestion.contracts import ProviderContract
 from parcelflow.ingestion.normalizer import normalize_receipt_file
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 

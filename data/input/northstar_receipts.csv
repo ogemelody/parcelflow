@@ -1,0 +1,4 @@
+ProviderRef;ReceiptLine;ArticleCode;Description;Units;UOM;ExpiryDate;Depot;ScannedAt;LotCode;Category;Origin
+NS-DEL-100;1;SNACK-002;Rescued Snack Case;5;CASE;15/01/2027;WH-SYN-01;2026-12-04 09:00:00;LOT-NS-EARLY;SNACKS;NL
+NS-DEL-100;2;SNACK-002;Rescued Snack Case;2;CASE;15/03/2027;WH-SYN-01;2026-12-04 09:05:00;LOT-NS-LATE;SNACKS;NL
+

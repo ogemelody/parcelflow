@@ -16,4 +16,7 @@ models:
     marts:
       +schema: analytics
       +materialized: table
+    monitoring:
+      +schema: monitoring
+      +materialized: table
 
