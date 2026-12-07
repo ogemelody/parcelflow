@@ -48,6 +48,7 @@ def create_and_persist_flagship_plan(database_path: Path) -> ProductionPlan:
             join raw.bill_of_materials b using (parcel_type_id)
             join analytics.mart_inventory_available i
               on i.product_id = b.component_product_id
+            where r.request_id = 'REQ-2026-1203'
             qualify row_number() over (
                 partition by r.request_id, b.component_product_id
                 order by cast(b.bom_version as integer) desc
