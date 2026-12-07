@@ -61,3 +61,9 @@ Timeouts and temporary dependency failures receive bounded retries. Contract vio
 
 The project pins dbt Core and dbt DuckDB to compatible 1.9 releases after a newer experimental parser required a direct GitHub wheel that failed certificate verification. This is a local reproducibility decision; a production upgrade would be validated separately rather than silently floating versions.
 
+## 15. Solve competing parcel requests as one decision
+
+Independent per-parcel calculations can each observe the same inventory and oversubscribe shared components. Dynamic requests are therefore solved together against BOM, minimum, request-capacity, shared line-capacity and component constraints. The objective maximizes total rescued parcels first and applies request priority only as a deterministic tie-breaker.
+
+The proof of concept exposes one solver-neutral contract. Exact enumeration keeps the small scenario transparent and locally executable; OR-Tools CP-SAT provides the scalable optimization boundary and is tested for recommendation parity. A solved component total is not publishable until FEFO batch reservations reproduce it exactly.
+

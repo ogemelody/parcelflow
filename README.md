@@ -20,8 +20,12 @@ The flagship scenario starts with 800 expected biscuit units. The warehouse repo
 | FEFO | Batch balances are screened by category cutoff and prioritized by earliest eligible best-before date |
 | Operational monitoring | Freshness, volume, quarantine, replay, correction and reconciliation metrics produce a publication gate |
 | Failure recovery | Transient failures retry; contract and quality failures fail fast; Airflow blocks dbt/planning behind the gate |
+| Shared-component planning | Two parcel types are solved together against BOM, minimum, request, line-capacity and shared-inventory constraints |
+| Solver parity | Exact enumeration and OR-Tools CP-SAT produce the same governed recommendation for the synthetic scenario |
+| FEFO reservations | Solved component demand is reserved at batch level in expiry priority and cannot exceed eligible inventory |
+| Versioned decisions | Identical planning inputs return the existing plan; governed input changes create a new version and supersede the old one |
 
-The current validation suite executes 17 Python tests and 40 dbt nodes (17 models and 23 tests), including clean-load, replay, correction, schema-evolution, packaging, ledger and FEFO scenarios.
+The current validation suite executes 22 Python tests and 49 dbt nodes (19 models and 30 tests), including clean-load, replay, correction, schema-evolution, packaging, ledger, FEFO and constrained multi-parcel planning scenarios.
 
 ## Architecture
 
@@ -45,7 +49,7 @@ flowchart LR
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install -e '.[dev]'
+pip install -e '.[dev,optimization]'
 python scripts/run_flagship_demo.py
 streamlit run streamlit/app.py
 ```
@@ -62,11 +66,17 @@ Run the evidence scenario that demonstrates two providers, replay, correction, s
 python scripts/run_senior_scenarios.py
 ```
 
+Run the shared-inventory planning scenario:
+
+```bash
+python scripts/run_dynamic_planning_demo.py
+```
+
 If the analytical dependencies have not yet been installed, validate the core contract, quarantine and planning behavior with the available Python 3.12 environment:
 
 ```bash
 PYTHONPATH=src python3.12 scripts/run_core_demo.py
 ```
 
-See the [MVP specification](.specify/specs/001-parcelflow-mvp/spec.md), [inventory-intelligence specification](.specify/specs/002-inventory-intelligence/spec.md), [guardrail evidence](docs/guardrails.md), [architecture](docs/architecture.md), and [engineering decisions](docs/engineering-decisions.md).
+See the [MVP specification](.specify/specs/001-parcelflow-mvp/spec.md), [inventory-intelligence specification](.specify/specs/002-inventory-intelligence/spec.md), [dynamic-planning specification](.specify/specs/003-dynamic-parcel-planning/spec.md), [guardrail evidence](docs/guardrails.md), [architecture](docs/architecture.md), and [engineering decisions](docs/engineering-decisions.md).
 

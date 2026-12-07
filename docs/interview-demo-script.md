@@ -18,7 +18,7 @@
 
 ## 2:10–2:35 — Planning decision
 
-“The original request is 400 parcels with two biscuit units per parcel. The validated 450 units support 225 parcels, while capacity allows 500, so inventory is the binding constraint. The plan explains the calculation and uses reservations to prevent oversubscription.”
+“The original request is 400 parcels with two biscuit units per parcel. The validated 450 units support 225 parcels, while capacity allows 500, so inventory is the binding constraint. I then extend this to two parcel types competing for biscuits and snacks. They are solved together—not sequentially—so the same stock cannot be promised twice. The recommendation is 83 mixed and 20 snack-heavy parcels; all 123 snacks are reserved by FEFO batch, making snacks the binding component.”
 
 ## 2:35–3:00 — Operations and senior judgment
 

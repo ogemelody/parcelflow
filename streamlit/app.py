@@ -26,7 +26,8 @@ st.markdown('<div class="pf-kicker">INVENTORY-TO-PARCEL DECISION INTELLIGENCE</d
 st.title("ParcelFlow operational decision")
 st.caption("Synthetic proof of concept — not a representation of internal Too Good To Go systems")
 
-if st.button("Run or replay flagship receipt", type="primary"):
+flagship_action, dynamic_action = st.columns(2)
+if flagship_action.button("Run or replay flagship receipt", type="primary"):
     with st.spinner("Archiving, validating, transforming and replanning…"):
         completed = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "run_flagship_demo.py")],
@@ -40,6 +41,21 @@ if st.button("Run or replay flagship receipt", type="primary"):
         st.code(completed.stderr)
     else:
         st.success("Pipeline completed. Replays do not duplicate inventory.")
+
+if dynamic_action.button("Run shared-inventory planning scenario"):
+    with st.spinner("Solving shared BOM, capacity and FEFO reservation constraints…"):
+        completed = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "run_dynamic_planning_demo.py")],
+            cwd=ROOT,
+            check=False,
+            text=True,
+            capture_output=True,
+        )
+    if completed.returncode:
+        st.error("Dynamic planning failed. No partial plan was published.")
+        st.code(completed.stderr)
+    else:
+        st.success("Dynamic plan completed without inventory oversubscription.")
 
 if not DATABASE_PATH.exists():
     st.info("Run the flagship receipt to create the local analytical database.")
@@ -106,6 +122,52 @@ with duckdb.connect(str(DATABASE_PATH), read_only=True) as connection:
         order by evaluated_at desc
         """
     ).fetchdf()
+    has_dynamic_plan = connection.execute(
+        """
+        select count(*)
+        from information_schema.tables
+        where table_schema = 'decision' and table_name = 'dynamic_plan_runs'
+        """
+    ).fetchone()[0]
+    if has_dynamic_plan:
+        dynamic_plan = connection.execute(
+            """
+            select * from decision.dynamic_plan_runs
+            where status = 'ACTIVE'
+            order by created_at desc
+            limit 1
+            """
+        ).fetchdf()
+        if not dynamic_plan.empty:
+            active_plan_id = dynamic_plan.iloc[0]["plan_id"]
+            dynamic_lines = connection.execute(
+                """
+                select request_id, parcel_type_id, requested_parcels,
+                       minimum_parcels, request_capacity, recommended_parcels,
+                       decision_reason
+                from decision.dynamic_plan_lines
+                where plan_id = ?
+                order by request_id
+                """,
+                [active_plan_id],
+            ).fetchdf()
+            dynamic_reservations = connection.execute(
+                """
+                select request_id, component_product_id, batch_id,
+                       reserved_eaches, fefo_priority
+                from decision.dynamic_plan_reservations
+                where plan_id = ?
+                order by component_product_id, fefo_priority, request_id
+                """,
+                [active_plan_id],
+            ).fetchdf()
+        else:
+            dynamic_lines = None
+            dynamic_reservations = None
+    else:
+        dynamic_plan = None
+        dynamic_lines = None
+        dynamic_reservations = None
 
 row = reconciliation.iloc[0]
 plan_row = plan.iloc[0]
@@ -141,4 +203,18 @@ with left:
 with right:
     st.subheader("Operational health gates")
     st.dataframe(health, hide_index=True, use_container_width=True)
+
+st.subheader("Shared-inventory production plan")
+if dynamic_plan is None or dynamic_plan.empty:
+    st.info("Run the shared-inventory planning scenario to create a multi-parcel plan.")
+else:
+    dynamic_row = dynamic_plan.iloc[0]
+    st.markdown(f'<div class="pf-note">{dynamic_row.explanation}</div>', unsafe_allow_html=True)
+    planning_left, planning_right = st.columns(2)
+    with planning_left:
+        st.caption("Parcel recommendations")
+        st.dataframe(dynamic_lines, hide_index=True, use_container_width=True)
+    with planning_right:
+        st.caption("FEFO batch reservations")
+        st.dataframe(dynamic_reservations, hide_index=True, use_container_width=True)
 
