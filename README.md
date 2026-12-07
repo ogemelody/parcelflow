@@ -1,33 +1,31 @@
 # ParcelFlow
 
-ParcelFlow is a synthetic proof of concept for inventory-to-parcel decision intelligence. It demonstrates how uncertain warehouse receipts become validated inventory and an explainable, capacity-aware production recommendation.
+**Inventory-to-parcel decision intelligence for unpredictable surplus supply.**
 
-The flagship scenario starts with 800 expected biscuit units. The warehouse reports 500 units, 50 of which fail the receipt contract. ParcelFlow preserves the source, quarantines the invalid line, exposes 450 validated units and revises production from 400 to 225 parcels at two biscuit units per parcel.
+ParcelFlow is a synthetic proof of concept that turns warehouse intake into governed inventory and explainable parcel-production recommendations. It was built to demonstrate data engineering judgment across ingestion, data contracts, inventory semantics, optimization, reliability and operational decision support.
 
-> This project is inspired by public discussion of the Too Good To Go Parcels operating model. It does not claim to represent Too Good To Go's internal architecture, data, rules or systems.
+> This project uses synthetic data and public information. It does not represent or claim knowledge of Too Good To Go's internal architecture, rules or systems.
 
-## Implemented engineering evidence
+## What sparked my curiosity
 
-| Claim | Executable evidence |
-|---|---|
-| Configuration-driven ingestion | Spring GDS CSV and heterogeneous Northstar semicolon CSV use the same normalizer with separate YAML contracts |
-| Versioned contracts | Spring v1 and additive v2 are accepted; unsupported versions fail before load |
-| Replay safety | File checksum archive and payload-hash merge keep one current record and one identical history version |
-| Quarantine state/history | One unresolved state per logical line drives reconciliation; distinct rejected payloads remain auditable without double counting |
-| Correction handling | Same business key plus changed payload updates current state, retains both versions and creates only the ledger delta |
-| Complete ledger | Receipts, corrections, returns, production consumption, donations and physical adjustments are signed movements |
-| Packaging hierarchy | Effective-dated CASE/PALLET-to-EACH conversion produces canonical quantities |
-| FEFO | Batch balances are screened by category cutoff and prioritized by earliest eligible best-before date |
-| Operational monitoring | Freshness, volume, quarantine, replay, correction and reconciliation metrics produce a publication gate |
-| Failure recovery | Transient failures retry; contract and quality failures fail fast; Airflow blocks dbt/planning behind the gate |
-| Shared-component planning | Two parcel types are solved together against BOM, minimum, request, line-capacity and shared-inventory constraints |
-| Solver parity | Exact enumeration and OR-Tools CP-SAT produce the same governed recommendation for the synthetic scenario |
-| FEFO reservations | Solved component demand is reserved at batch level in expiry priority and cannot exceed eligible inventory |
-| Versioned decisions | Identical planning inputs return the existing plan; governed input changes create a new version and supersede the old one |
+The idea came from the Marketplace Universe podcast episode [Inside Too Good To Go: 4 Million Parcels, Zero Forecast — And Why It Works](https://marketplace-universe.com/captivate-podcast/inside-too-good-to-go-4-million-parcels-zero-forecast-and-why-it-works-ltm163/), featuring Too Good To Go Germany and Spring GDS.
 
-The current validation suite executes 22 Python tests and 49 dbt nodes (19 models and 30 tests), including clean-load, replay, correction, schema-evolution, packaging, ledger, FEFO and constrained multi-parcel planning scenarios.
+The discussion highlighted an unusual operating reality: surplus inventory cannot be planned like stable retail supply. The warehouse may only know the actual quantity and shelf-life when goods physically arrive. That confirmed intake then influences parcel composition, kitting capacity and what can be offered to consumers.
 
-## Architecture
+That led to the engineering question behind ParcelFlow:
+
+> How can a data platform preserve uncertain source events, establish trustworthy available inventory and revise production without overselling stock or hiding operational exceptions?
+
+## Problem statement
+
+A provider is expected to deliver **800 biscuit units**. Only **500 arrive**, and **50 cannot be validated** because required shelf-life information is missing.
+
+ParcelFlow must preserve the original payload, quarantine the invalid line, expose **450 validated units**, and revise the provisional plan from **400 to 225 parcels** at two biscuit units per parcel. Replaying the same file must not duplicate inventory.
+
+![ParcelFlow operational decision](docs/images/parcelflow-operational-decision.png)
+
+## Implementation
+
 
 ```mermaid
 flowchart LR
@@ -44,39 +42,64 @@ flowchart LR
     I --> G
 ```
 
-## Quick start
+- **Ingestion:** Python and dlt normalize heterogeneous Spring GDS and Northstar files through provider-specific YAML contracts.
+- **Inventory:** dbt converts packaging units to eaches, builds a signed movement ledger, reconciles expected and confirmed receipts, and derives FEFO-eligible inventory.
+- **Planning:** Python and OR-Tools evaluate BOM, shared-component inventory, minimum commitments and production capacity in one coordinated decision.
+- **Operations:** Airflow defines retries, dependencies and publication gates; Streamlit exposes reconciliation, quarantine, replay, health and planning evidence.
+
+### Replay remains visible without duplicating inventory
+
+Every ingestion attempt receives its own run ID for operational auditability. The `archive_already_existed` flag proves that a repeated source file was recognized; deterministic keys and payload hashes prevent that replay from creating another inventory movement.
+
+![ParcelFlow replay and ingestion audit](docs/images/parcelflow-replay-audit.png)
+
+### Competing parcel recipes are planned together
+
+The planning service recommends **103 parcels** across two recipes while respecting BOM, minimum commitment, line-capacity and shared-inventory constraints. It identifies `SNACK-002` as the binding constraint and reserves its physical batches in FEFO order.
+
+![ParcelFlow shared-inventory production plan](docs/images/parcelflow-shared-inventory-plan.png)
+
+## Engineering decisions and trade-offs
+
+| Decision | Why it earned its place | Trade-off accepted                                                                                                          |
+|---|---|-----------------------------------------------------------------------------------------------------------------------------|
+| Configuration-driven provider contracts | New column mappings, delimiters and validation rules can be introduced without duplicating ingestion logic. Contract versions make schema evolution explicit. | Configuration handles known variation genuinely different source behavior still requires code.                              |
+| Immutable raw archive plus current and history tables | Source evidence can be replayed, while consumers get a clear current state and auditors retain corrections. | More storage and more tables than an overwrite-only design.                                                                 |
+| Row quarantine versus batch rejection | An invalid row is isolated without discarding valid stock; a missing required column rejects the batch because its meaning cannot be trusted. | Partial acceptance requires careful reconciliation and operational ownership of the quarantine queue.                       |
+| Deterministic business keys and payload hashes | Identical replay becomes a no-op, while a changed payload on the same business key is treated as a correction. | Hash stability depends on canonical serialization and governed key definitions.                                             |
+| Signed inventory ledger instead of mutable balances | Receipts, corrections, consumption, returns, donations and adjustments remain traceable; balances are derived rather than silently overwritten. | Queries are more involved and event semantics must be tightly tested.                                                       |
+| Canonical eaches with effective-dated packaging conversion | Cases and pallets can be compared consistently without losing the source unit or historical conversion context. | Requires maintained product-packaging reference data.                                                                       |
+| FEFO with category selling cutoffs | Inventory is prioritized by commercial shelf-life eligibility, not arrival order alone. | FEFO is more data-dependent than FIFO and fails safely when best-before data is absent.                                     |
+| dbt for transformations, Python for optimization | dbt provides declarative lineage and tests; the planning service handles BOM and shared-capacity constraints that are awkward to express as SQL models. | Native dbt lineage ends at the governed planning marts decision lineage continues in versioned plan and reservation tables. |
+| DuckDB as a local warehouse substitute | The complete scenario is reproducible and inexpensive to run locally while preserving warehouse-style SQL modeling. | It does not reproduce Redshift concurrency, workload management, distribution or operational scale.                         |
+
+## Lineage and quality evidence
+
+The dbt graph makes the control path visible: raw receipts and packaging rules feed staged models, the movement ledger, inventory balance, FEFO eligibility and the planning inventory mart. Singular tests enforce quarantine exclusion, inventory conservation, non-negative balances and reservation validity.
+
+![ParcelFlow dbt lineage](docs/images/parcelflow-dbt-lineage.png)
+
+The current suite runs **22 Python tests** and **49 dbt nodes**: covering clean load, replay, correction, schema evolution, packaging, ledger integrity, FEFO and shared-inventory planning.
+
+## Run locally
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -e '.[dev,optimization]'
-python scripts/run_flagship_demo.py
+
+python scripts/run_dynamic_planning_demo.py
+python -m pytest
 streamlit run streamlit/app.py
 ```
 
-Run the automated checks:
+Generate the interactive dbt lineage:
 
 ```bash
-python -m pytest
+export PARCELFLOW_DB_PATH="$(pwd)/data/warehouse/parcelflow.duckdb"
+dbt build --project-dir dbt --profiles-dir dbt
+dbt docs generate --project-dir dbt --profiles-dir dbt
+dbt docs serve --project-dir dbt --profiles-dir dbt --port 8080
 ```
 
-Run the evidence scenario that demonstrates two providers, replay, correction, schema evolution, packaging, ledger balances, FEFO and quality gates:
-
-```bash
-python scripts/run_senior_scenarios.py
-```
-
-Run the shared-inventory planning scenario:
-
-```bash
-python scripts/run_dynamic_planning_demo.py
-```
-
-If the analytical dependencies have not yet been installed, validate the core contract, quarantine and planning behavior with the available Python 3.12 environment:
-
-```bash
-PYTHONPATH=src python3.12 scripts/run_core_demo.py
-```
-
-See the [MVP specification](.specify/specs/001-parcelflow-mvp/spec.md), [inventory-intelligence specification](.specify/specs/002-inventory-intelligence/spec.md), [dynamic-planning specification](.specify/specs/003-dynamic-parcel-planning/spec.md), [guardrail evidence](docs/guardrails.md), [architecture](docs/architecture.md), and [engineering decisions](docs/engineering-decisions.md).
-
+Further detail: [architecture](docs/architecture.md), [guardrails](docs/guardrails.md), [engineering decisions](docs/engineering-decisions.md), and the [dynamic-planning ADR](docs/adr/0007-dynamic-planning-solver-boundary.md).
