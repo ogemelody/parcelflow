@@ -44,3 +44,14 @@ models:
         tests: [not_null, unique]
       - name: validated_units
         tests: [not_null]
+  - name: mart_planning_inventory_batches
+    description: FEFO-ordered eligible batch inventory exposed as the governed planning contract.
+    columns:
+      - name: product_id
+        tests: [not_null]
+      - name: batch_id
+        tests: [not_null]
+      - name: available_eaches
+        tests: [not_null]
+      - name: fefo_priority
+        tests: [not_null]
