@@ -24,12 +24,14 @@ flowchart TD
       P --> S[Batch balances]
       T[Category selling cutoffs] --> U[FEFO eligibility and priority]
       S --> U
-      U --> I[Validated allocatable inventory]
-      I --> J[Production planning inputs]
+      U --> I[FEFO planning batches]
+      I --> J[Requests plus versioned BOM]
     end
     subgraph Decision
-      J --> K[Deterministic planner]
-      K --> L[Versioned plan and explanation]
+      J --> K[Solver-neutral constraint model]
+      K --> K1[Exact enumeration or OR-Tools CP-SAT]
+      K1 --> L[Versioned plan and explanation]
+      L --> L1[FEFO batch reservations]
       L --> M[Streamlit demo]
     end
     subgraph Operations
@@ -51,6 +53,9 @@ flowchart TD
 | Transient dependency | Temporary warehouse/network timeout | Retry with bounded attempts |
 | Exact replay | Same file checksum and payload hashes | Audit the run; no duplicate state/history |
 | Correction | Same business key, changed payload | Update current state; preserve history; ledger only the delta |
+| Infeasible plan | Minimum, capacity or inventory constraints conflict | Fail without persisting a partial plan |
+| Exact plan replay | Same requests, BOM and available batches | Return existing plan and reservations |
+| Changed planning input | Governed fingerprint changes | Create next version and supersede prior active plan |
 
 ## Production mapping
 

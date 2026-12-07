@@ -25,6 +25,13 @@ This document lists only implemented behavior. Each claim points to its enforcem
 | Quality thresholds | `evaluate_ingestion_quality` | monitoring unit tests | Block publication |
 | Retry classification | `classify_failure` | `test_transient_failure_recovers_on_retry`; fail-fast test | Retry transient only |
 | Airflow dependency gate | `ingest → quality_gate → dbt → plan` | Failure-policy tests plus DAG wiring | No downstream publication on failure |
+| Shared inventory | All parcel variables are solved in one constraint model | `test_dynamic_plan_protects_shared_inventory_and_reserves_fefo` | Reject infeasible solution |
+| Request and line capacity | Hard upper bounds in both solver backends | Dynamic planning unit and acceptance tests | Reject infeasible solution |
+| Minimum commitment | Hard lower bound per request | `test_dynamic_plan_rejects_infeasible_minimum_commitment` | No partial plan publication |
+| Solver parity | Exact and CP-SAT backends share one domain contract | `test_ortools_and_exact_backends_produce_the_same_governed_plan` | CI failure on divergent recommendation |
+| FEFO reservation | Solved demand allocated by ascending eligible batch priority | Dynamic planning unit and acceptance tests | Reject plan before persistence |
+| Plan replay | Fingerprint of requests, BOM and available batches | `test_dynamic_plan_replay_versioning_and_fefo_reservations` | Return existing decision |
+| Plan versioning | Changed fingerprint creates next version transactionally | Same acceptance test | Supersede prior active version |
 
 ## Executable scenarios
 
@@ -38,6 +45,8 @@ This document lists only implemented behavior. Each claim points to its enforcem
 6. dbt packaging conversion, correction delta, reservation/consumption flow, complete ledger, batch balances and FEFO.
 7. Quality-gate evaluation for both providers.
 8. A simulated transient outage recovering on attempt two and a contract failure stopping after one attempt—the same policy imported by the Airflow DAG.
+
+`python scripts/run_dynamic_planning_demo.py` additionally executes two parcel types against shared biscuit and snack inventory, verifies the solver result, and persists FEFO batch reservations without oversubscription.
 
 The scenario uses a temporary DuckDB database so repeated demonstrations start clean and produce deterministic evidence.
 

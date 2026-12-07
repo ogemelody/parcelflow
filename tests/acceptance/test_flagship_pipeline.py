@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from parcelflow.application.dynamic_planning_service import create_and_persist_dynamic_plan
 from parcelflow.application.planning_service import create_and_persist_flagship_plan
 from parcelflow.ingestion.contracts import ContractError
 from parcelflow.ingestion.dlt_pipeline import run_receipt_ingestion
@@ -274,4 +275,67 @@ def test_quarantine_current_history_replay_and_resolution(tmp_path: Path) -> Non
             where delivery_id = 'DEL-QUAR-001'
             """
         ).fetchone() == (1, 50)
+
+
+@pytest.mark.skipif(not DBT_EXECUTABLE.exists(), reason="dbt executable not installed")
+def test_dynamic_plan_replay_versioning_and_fefo_reservations(tmp_path: Path) -> None:
+    database = tmp_path / "parcelflow.duckdb"
+    archive = tmp_path / "archive"
+    run_receipt_ingestion(
+        source_path=ROOT / "data" / "input" / "warehouse_receipts_flagship.csv",
+        contract_path=ROOT / "config" / "providers" / "spring_gds_receipts_v1.yml",
+        archive_directory=archive,
+        database_path=database,
+    )
+    run_receipt_ingestion(
+        source_path=ROOT / "data" / "input" / "northstar_receipts.csv",
+        contract_path=ROOT / "config" / "providers" / "northstar_receipts_v1.yml",
+        archive_directory=archive,
+        database_path=database,
+    )
+    run_dbt(database)
+
+    first = create_and_persist_dynamic_plan(database, solver_backend="exact_enumeration")
+    replay = create_and_persist_dynamic_plan(database, solver_backend="exact_enumeration")
+    assert first.plan_id == replay.plan_id
+    assert first.plan_version == replay.plan_version == 1
+    assert {line.request_id: line.recommended_parcels for line in first.lines} == {
+        "REQ-DYN-MIXED": 83,
+        "REQ-DYN-SNACK": 20,
+    }
+
+    with duckdb.connect(str(database)) as connection:
+        assert connection.execute(
+            "select count(*) from decision.dynamic_plan_runs"
+        ).fetchone()[0] == 1
+        active_reserved = dict(
+            connection.execute(
+                """
+                select r.component_product_id, sum(r.reserved_eaches)
+                from decision.dynamic_plan_reservations r
+                join decision.dynamic_plan_runs p using (plan_id)
+                where p.status = 'ACTIVE'
+                group by 1 order by 1
+                """
+            ).fetchall()
+        )
+        assert active_reserved == {"BISCUIT-001": 186, "SNACK-002": 123}
+        connection.execute(
+            """
+            update raw.production_requests
+            set requested_parcels = '90'
+            where request_id = 'REQ-DYN-MIXED'
+            """
+        )
+
+    changed = create_and_persist_dynamic_plan(database, solver_backend="exact_enumeration")
+    assert changed.plan_id != first.plan_id
+    assert changed.plan_version == 2
+    with duckdb.connect(str(database), read_only=True) as connection:
+        assert connection.execute(
+            "select count(*) from decision.dynamic_plan_runs where status = 'ACTIVE'"
+        ).fetchone()[0] == 1
+        assert connection.execute(
+            "select count(*) from decision.dynamic_plan_runs where status = 'SUPERSEDED'"
+        ).fetchone()[0] == 1
 

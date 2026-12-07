@@ -81,6 +81,76 @@ class ProductionPlan:
         return self.__dict__.copy()
 
 
+@dataclass(frozen=True)
+class PlanningRequest:
+    request_id: str
+    scenario_id: str
+    parcel_type_id: str
+    production_line_id: str
+    requested_parcels: int
+    minimum_parcels: int
+    request_capacity: int
+    line_capacity: int
+    priority_rank: int
+
+
+@dataclass(frozen=True)
+class BomRequirement:
+    parcel_type_id: str
+    component_product_id: str
+    quantity_per_parcel: int
+    bom_version: int
+
+
+@dataclass(frozen=True)
+class InventoryBatch:
+    product_id: str
+    batch_id: str
+    warehouse_id: str
+    available_eaches: int
+    best_before_date: date
+    fefo_priority: int
+
+
+@dataclass(frozen=True)
+class DynamicPlanLine:
+    request_id: str
+    parcel_type_id: str
+    requested_parcels: int
+    minimum_parcels: int
+    request_capacity: int
+    recommended_parcels: int
+    decision_reason: str
+
+
+@dataclass(frozen=True)
+class BatchReservation:
+    reservation_id: str
+    request_id: str
+    parcel_type_id: str
+    component_product_id: str
+    batch_id: str
+    warehouse_id: str
+    reserved_eaches: int
+    fefo_priority: int
+
+
+@dataclass(frozen=True)
+class DynamicProductionPlan:
+    plan_id: str
+    plan_version: int
+    scenario_id: str
+    solver_backend: str
+    status: str
+    total_recommended_parcels: int
+    binding_constraints: tuple[str, ...]
+    explanation: str
+    input_fingerprint: str
+    lines: tuple[DynamicPlanLine, ...]
+    reservations: tuple[BatchReservation, ...]
+    created_at: datetime
+
+
 def decimal_to_minor_units(value: Decimal) -> int:
     """Convert money to integer minor units to avoid floating-point allocation errors."""
     return int(value * 100)
